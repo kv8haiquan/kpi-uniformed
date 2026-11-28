@@ -158,9 +158,11 @@ class TestChinhSachChuongCua:
     KHOA_DUOC_PHEP = {"ho_ten", "thoi_gian", "moc", "ma_hop"}
 
     # Ngoại lệ đã duyệt 02/11/2026 (đề nghị của Văn phòng): nhắc họp, thay
-    # đổi lịch họp và hủy họp được kèm tiêu đề rút gọn. Giấy mời thì KHÔNG.
+    # đổi lịch họp và hủy họp được kèm tiêu đề rút gọn; giấy mời từ 28/11/2026.
+    # Tức là MỌI loại tin họp — trường được thêm vẫn chỉ là tiêu đề.
     LOAI_DUOC_GUI_NOI_DUNG = {
-        "NHAC_HOP_24H", "NHAC_HOP_1H", "NHAC_HOP_30P", "THAY_DOI_HOP", "HUY_HOP",
+        "GIAY_MOI_HOP", "NHAC_HOP_24H", "NHAC_HOP_1H", "NHAC_HOP_30P",
+        "THAY_DOI_HOP", "HUY_HOP",
     }
 
     def test_khong_co_truong_nao_ngoai_danh_sach_cho_phep(self, monkeypatch):
@@ -262,9 +264,13 @@ class TestKhopVoiTemplateDaDuyet:
 
 
 def _bat_noi_dung(monkeypatch, nhac_hop: int, thay_doi_hop: int | None = None,
-                  huy_hop: int | None = None):
+                  huy_hop: int | None = None, moi_hop: int | None = None):
     from common_service.config import settings
 
+    monkeypatch.setattr(
+        settings, "zalo_noi_dung_toi_da_moi_hop",
+        nhac_hop if moi_hop is None else moi_hop,
+    )
     monkeypatch.setattr(settings, "zalo_noi_dung_toi_da_nhac_hop", nhac_hop)
     monkeypatch.setattr(
         settings, "zalo_noi_dung_toi_da_thay_doi_hop",
@@ -319,17 +325,20 @@ class TestNoiDungTheoCauHinh:
             assert "noi_dung" not in _ts(loai, "Họp giao ban"), loai
 
     @pytest.mark.parametrize("loai", [
-        "NHAC_HOP_24H", "NHAC_HOP_1H", "NHAC_HOP_30P", "THAY_DOI_HOP", "HUY_HOP",
+        "GIAY_MOI_HOP", "NHAC_HOP_24H", "NHAC_HOP_1H", "NHAC_HOP_30P",
+        "THAY_DOI_HOP", "HUY_HOP",
     ])
     def test_bat_thi_gui_tieu_de_rut_gon(self, monkeypatch, loai):
         _bat_noi_dung(monkeypatch, 30)
         ts = _ts(loai, "Họp triển khai công tác kiểm tra sau thông quan")
         assert ts["noi_dung"] == "Họp triển khai công tác kiểm…"
 
-    def test_giay_moi_khong_bao_gio_co_noi_dung(self, monkeypatch):
-        """Template thừa tham số cũng bị từ chối cả tin."""
-        _bat_noi_dung(monkeypatch, 200)
+    def test_giay_moi_tat_rieng_khi_template_cu_623165(self, monkeypatch):
+        """Ba loại kia đã bật mà giấy mời còn 623165 (không có noi_dung) thì
+        giấy mời KHÔNG được gửi noi_dung — thừa tham số là bị từ chối cả tin."""
+        _bat_noi_dung(monkeypatch, 200, moi_hop=0)
         assert "noi_dung" not in _ts("GIAY_MOI_HOP", "Họp giao ban")
+        assert "noi_dung" in _ts("NHAC_HOP_24H", "Họp giao ban")
 
     def test_ba_template_bat_doc_lap(self, monkeypatch):
         """Ba template mới có thể được duyệt ở những thời điểm khác nhau."""
@@ -352,6 +361,9 @@ class TestNoiDungTheoCauHinh:
 
     def test_bo_tham_so_khop_bo_template_660794_6(self, monkeypatch):
         _bat_noi_dung(monkeypatch, 200)
+        assert set(_ts("GIAY_MOI_HOP", "Họp")) == {  # 674545
+            "ho_ten", "thoi_gian", "noi_dung", "ma_hop",
+        }
         assert set(_ts("NHAC_HOP_24H", "Họp")) == {  # 660796
             "ho_ten", "thoi_gian", "moc", "noi_dung", "ma_hop",
         }

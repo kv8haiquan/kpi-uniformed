@@ -17,7 +17,8 @@ Lý do làm vậy:
 ĐIỀU CHỈNH (02/11/2026, theo đề nghị của Văn phòng): tin NHẮC HỌP, THAY ĐỔI
 LỊCH HỌP và HỦY HỌP được mang thêm tham số `noi_dung` = tiêu đề cuộc họp rút
 gọn, để người nhận biết là cuộc họp nào mà không phải mở phần mềm. Các trường
-khác (địa điểm, thành phần, tài liệu) VẪN KHÔNG gửi. Giấy mời giữ nguyên.
+khác (địa điểm, thành phần, tài liệu) VẪN KHÔNG gửi. Từ 28/11/2026 GIẤY MỜI
+cũng được mang `noi_dung` (template 674545) — vẫn bật qua .env như ba loại kia.
 
 Bật/tắt `noi_dung` nằm ở .env (ZALO_NOI_DUNG_TOI_DA_*), KHÔNG cứng trong code:
 template mới có `noi_dung` phải chờ Zalo duyệt, trong lúc đó prod vẫn chạy
@@ -190,7 +191,8 @@ class MauTin:
 #   660796 Nhắc họp            ho_ten, thoi_gian, moc, noi_dung, ma_hop
 #   660794 Thay đổi lịch họp   ho_ten, thoi_gian, noi_dung, ma_hop
 #   660795 Hủy họp             ho_ten, thoi_gian, noi_dung, ma_hop
-# (657969/657971 cùng cấu trúc nhưng noi_dung chỉ 30 ký tự — 97% tiêu đề bị cắt.)
+#   674545 Giấy mời họp        ho_ten, thoi_gian, noi_dung, ma_hop  (gửi duyệt 28/11)
+# (657969/657971/674544 cùng cấu trúc nhưng noi_dung chỉ 30 ký tự — 97% tiêu đề bị cắt.)
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 DANH_MUC_MAU: dict[str, MauTin] = {
@@ -199,6 +201,7 @@ DANH_MUC_MAU: dict[str, MauTin] = {
         mo_ta="Giấy mời họp",
         co_ma_hop=True,
         thoi_gian_kieu_date=False,
+        khoa_noi_dung="zalo_noi_dung_toi_da_moi_hop",
     ),
     "NHAC_HOP_24H": MauTin(
         khoa_config="zalo_tpl_nhac_hop",

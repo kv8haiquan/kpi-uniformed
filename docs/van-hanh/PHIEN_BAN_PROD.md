@@ -7,11 +7,37 @@ Cập nhật mỗi lần triển khai.
 
 | | |
 |---|---|
-| **Commit** | `f40a02d` |
-| **Ngắn** | `f40a02d` |
-| **Nhánh nguồn** | `feature/hkg-zalo-tom-tat-hop` (rebase lên `acc3e92`, fast-forward) |
-| **Ngày ghi mốc** | 03/11/2026 20:19 |
+| **Commit** | `5aa84ae` |
+| **Ngắn** | `5aa84ae` |
+| **Nhánh nguồn** | `feature/hkg-zalo-giay-moi-tom-tat` (từ `fb44e19`, fast-forward) |
+| **Ngày ghi mốc** | 28/11/2026 18:04 |
 | **Alembic** | `kpi_dde_theo_quy_20260928` — **KHÔNG migration mới** |
+
+Nội dung: **HKG — Giấy mời họp Zalo kèm tiêu đề (chờ Zalo duyệt) + cron tự chuyển template.**
+
+Code cho phép giấy mời mang `noi_dung`, nhưng **CHƯA bật**: `.env` vẫn
+`ZALO_TPL_MOI_HOP=623165`, chưa có `ZALO_NOI_DUNG_TOI_DA_MOI_HOP` (= 0) → hành vi
+y như trước. Template mới **674545** (noi_dung 200 ký tự) đang PENDING_REVIEW.
+
+Cron `/etc/cron.d/zalo-cho-duyet-674545` (15 phút/lần, nhật ký
+`/var/log/zalo-cho-duyet.log`) chạy `scripts/zalo_cho_duyet_template.py`: khi
+674545 ENABLE thì sao lưu `.env` (`.env.bak.<ngày-giờ>-674545`), đặt
+`ZALO_TPL_MOI_HOP=674545` + `ZALO_NOI_DUNG_TOI_DA_MOI_HOP=200`, chạy
+`--doi-chieu`; khớp → restart `zalo-worker` + `common-backend`; lệch → trả `.env`
+về bản lưu, không restart. Mọi kết cục cuối (xong / REJECT / lệch) đều tự xóa
+file cron. **Không đổi mốc này khi cron chuyển .env** — chỉ `.env` đổi, code không đổi.
+
+> **Bẫy quay lui:** quay code về `fb44e19` sau khi cron đã chuyển `.env` ⇒ code cũ
+> không gửi `noi_dung` cho giấy mời ⇒ Zalo từ chối mọi giấy mời. Trả
+> `ZALO_TPL_MOI_HOP=623165` và xóa dòng `ZALO_NOI_DUNG_TOI_DA_MOI_HOP` cùng lúc.
+
+Kiểm chứng: `test_zalo_templates` 77/77 PASS; `--doi-chieu` trên prod 4/4 khớp
+sau deploy; script chạy thử trên cây prod → "vẫn chờ duyệt"; nhánh áp dụng thử
+trên bản sao backend với pm2 giả (cả ca khớp lẫn ca lệch phải trả `.env`).
+
+Ảnh hưởng dữ liệu đang chạy: **không sửa dòng nào, không migration.**
+
+### Mốc trước — `f40a02d`
 
 Nội dung: **HKG — Tin Zalo nhắc/thay đổi/hủy họp kèm tiêu đề cuộc họp.**
 
